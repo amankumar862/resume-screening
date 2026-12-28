@@ -43,6 +43,10 @@ Companies also get a hiring board on each job: drag a candidate between stages.
 
 `record-demo.bat` films a two-minute tour of that sample data and saves `demo-video.mp4`.
 
+## Sample data in the main app
+
+`add-samples.bat` adds 18 invented students, 3 companies and 5 jobs with applications to the main app. It backs up the database first and adds no sprints. `remove-samples.bat` takes them out again. Sample accounts use `.example` email addresses.
+
 ## Tests
 
 `python -m unittest discover -s tests` from `backend`.

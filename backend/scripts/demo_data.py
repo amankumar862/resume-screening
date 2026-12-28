@@ -1,11 +1,13 @@
-"""Sample data for demo mode. Every person, company and sprint here is invented.
+"""Sample data. Every person, company and sprint here is invented.
 
 Resumes, applications and rankings go through the real services, so the scores are real
 output for invented people. Sprint history is written directly because it has to be backdated.
 """
 
 import shutil
+from contextlib import suppress
 from datetime import datetime, time, timedelta, timezone
+from pathlib import Path
 
 import fitz
 
@@ -173,38 +175,37 @@ def _seed_sprints(session, today):
         session.add(RetroNote(sprint_id=sprint.id, category=category, text=text, votes=votes))
 
 
-def seed_demo() -> None:
-    if not Config.DEMO_MODE:
-        raise SystemExit("Refusing to create sample data outside demo mode")
-    shutil.rmtree(Config.DEMO_DIR, ignore_errors=True)
-    Config.DEMO_DIR.mkdir(parents=True, exist_ok=True)
+def sample_emails() -> list[str]:
+    return [company[0] for company in COMPANIES] + [f"{student[0].split()[0].lower()}@demo.example" for student in STUDENTS]
 
-    from models import Application, CandidateProfile, CompanyProfile, ContactPersonDetails, FacultyProfile, JobPosting, User, utcnow
-    from providers.db_provider import get_session, init_db, upsert_pii_vault
+
+def _add_user(session, email: str, role: str, password_hash: str) -> int:
+    from models import User
+
+    user = User(email=email, password_hash=password_hash, role=role, is_active=True)
+    session.add(user)
+    session.flush()
+    return user.id
+
+
+def seed_people(actor_id: int | None) -> None:
+    """Add the sample companies, jobs, students and applications to whichever database is configured."""
+    from models import Application, CandidateProfile, CompanyProfile, ContactPersonDetails, JobPosting, utcnow
+    from providers.db_provider import get_session, upsert_pii_vault
     from services.auth_service import hash_password
     from services.batch_scoring_service import run_batch_scoring_for_job
     from services.candidate_service import upload_and_parse_resume
     from services.placement_service import bulk_apply_students_to_job
 
-    init_db()
     password = hash_password(DEMO_PASSWORD)
 
-    def add_user(session, email, role):
-        user = User(email=email, password_hash=password, role=role, is_active=True)
-        session.add(user)
-        session.flush()
-        return user.id
-
     with get_session() as session:
-        admin_id = add_user(session, "admin@demo.example", "admin")
-        faculty_id = add_user(session, "faculty@demo.example", "faculty")
-        session.add(FacultyProfile(user_id=faculty_id, name="Prof. Kavya Rao", department="CSE", college="Demo Institute of Technology", designation="Placement coordinator"))
         companies = []
         for email, name, location, kind, verified, contact in COMPANIES:
             person = ContactPersonDetails(name=contact, email=email, designation="Recruiter")
             session.add(person)
             session.flush()
-            company = CompanyProfile(user_id=add_user(session, email, "company"), company_name=name, location=location,
+            company = CompanyProfile(user_id=_add_user(session, email, "company", password), company_name=name, location=location,
                                      company_type=kind, verified=verified, contact_person_id=person.id)
             session.add(company)
             companies.append(company)
@@ -223,7 +224,7 @@ def seed_demo() -> None:
         email = f"{name.split()[0].lower()}@demo.example"
         usn = f"1DM23CS{index:03d}"
         with get_session() as session:
-            user_id = add_user(session, email, "candidate")
+            user_id = _add_user(session, email, "candidate", password)
             profile = CandidateProfile(user_id=user_id, usn=usn)
             session.add(profile)
             session.flush()
@@ -242,10 +243,10 @@ def seed_demo() -> None:
     # Aarav (the demo student) has not applied for the Cloud Engineer job, so the demo can show applying.
     everyone, final_year = student_ids, student_ids[:13]
     for job_index, applicants in [(0, final_year), (1, final_year[:10]), (2, everyone), (3, final_year[1:]), (4, final_year[1:8])]:
-        bulk_apply_students_to_job(admin_id, "admin", job_ids[job_index], student_ids=applicants)
+        bulk_apply_students_to_job(actor_id, "admin", job_ids[job_index], student_ids=applicants)
     # The Backend Developer job stays unscored so the demo can run the scoring live.
     for job_index in (1, 2):
-        run_batch_scoring_for_job(job_ids[job_index], actor_id=admin_id, mark_scored=True)
+        run_batch_scoring_for_job(job_ids[job_index], actor_id=actor_id, mark_scored=True)
 
     with get_session() as session:
         for job_index, stages in ((1, ["hired", "interview", "interview", "shortlisted", "rejected"]), (2, ["interview", "shortlisted", "shortlisted"])):
@@ -253,4 +254,45 @@ def seed_demo() -> None:
             ranked.sort(key=lambda a: a.score.hybrid_score, reverse=True)
             for application, stage in zip(ranked, stages):
                 application.status = stage
+
+
+def remove_people() -> int:
+    """Delete the sample accounts with everything that belongs to them, including their resume files."""
+    from models import ContactPersonDetails, User
+    from providers.db_provider import get_session
+
+    with get_session() as session:
+        users = session.query(User).filter(User.email.in_(sample_emails())).all()
+        files = [doc.blob_file for user in users if user.candidate_profile for doc in user.candidate_profile.documents]
+        for user in users:
+            session.delete(user)
+        session.flush()
+        session.query(ContactPersonDetails).filter(
+            ContactPersonDetails.email.in_([company[0] for company in COMPANIES])
+        ).delete(synchronize_session=False)
+        removed = len(users)
+    for path in files:
+        with suppress(OSError):
+            Path(path).unlink()
+    return removed
+
+
+def seed_demo() -> None:
+    if not Config.DEMO_MODE:
+        raise SystemExit("Refusing to rebuild the database outside demo mode")
+    shutil.rmtree(Config.DEMO_DIR, ignore_errors=True)
+    Config.DEMO_DIR.mkdir(parents=True, exist_ok=True)
+
+    from models import FacultyProfile
+    from providers.db_provider import get_session, init_db
+    from services.auth_service import hash_password
+
+    init_db()
+    password = hash_password(DEMO_PASSWORD)
+    with get_session() as session:
+        admin_id = _add_user(session, "admin@demo.example", "admin", password)
+        faculty_id = _add_user(session, "faculty@demo.example", "faculty", password)
+        session.add(FacultyProfile(user_id=faculty_id, name="Prof. Kavya Rao", department="CSE", college="Demo Institute of Technology", designation="Placement coordinator"))
+    seed_people(admin_id)
+    with get_session() as session:
         _seed_sprints(session, datetime.now().date())

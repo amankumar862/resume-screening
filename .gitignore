@@ -23,3 +23,8 @@ __pycache__/
 backend/demo_data/
 demo-video.mp4
 demo-video.log
+samples-result.txt
+push-result.txt
+agile-workspace.bundle
+resume-screening-update.zip
+backend/backups/
