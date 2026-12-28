@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Edit3, Play, Save } from "lucide-react";
 import { api } from "../../api/client";
 import ApplicantDetailModal from "../../components/ApplicantDetailModal";
+import Kanban from "../../components/Kanban";
 
 const SELECTION_FILTERS = [
   { key: "all", label: "All" },
@@ -12,6 +13,14 @@ const SELECTION_FILTERS = [
   { key: "hired", label: "Hired" },
   { key: "rejected", label: "Rejected" },
   { key: "ineligible", label: "Ineligible" },
+];
+
+const HIRING_STAGES = [
+  { id: "applied", label: "Applied" },
+  { id: "shortlisted", label: "Shortlisted" },
+  { id: "interview", label: "Interview" },
+  { id: "hired", label: "Hired" },
+  { id: "rejected", label: "Rejected" },
 ];
 
 function formatScore(app) {
@@ -34,6 +43,7 @@ export default function JobDetailPage() {
   const [selectionFilter, setSelectionFilter] = useState("all");
   const [selectedApplicantId, setSelectedApplicantId] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [layout, setLayout] = useState("list");
   const [scoring, setScoring] = useState(false);
   const [message, setMessage] = useState(null);
 
@@ -128,12 +138,14 @@ export default function JobDetailPage() {
   };
 
   const handleStatusChange = async (appId, newStatus) => {
+    const previous = applicants.find((a) => a.id === appId)?.status;
+    const setStatus = (status) =>
+      setApplicants((prev) => prev.map((a) => (a.id === appId ? { ...a, status } : a)));
+    setStatus(newStatus);
     try {
       await api.updateApplicationStatus(appId, newStatus);
-      setApplicants((prev) =>
-        prev.map((a) => (a.id === appId ? { ...a, status: newStatus } : a))
-      );
     } catch (err) {
+      setStatus(previous);
       setMessage({ type: "error", text: err.message });
     }
   };
@@ -338,6 +350,13 @@ export default function JobDetailPage() {
         <h2 style={{ margin: 0, fontSize: "1.2rem" }}>
           Candidates ({rankedRows.length})
         </h2>
+        <div className="segmented" role="group" aria-label="Candidate layout">
+          {["list", "board"].map((mode) => (
+            <button key={mode} type="button" aria-pressed={layout === mode} onClick={() => setLayout(mode)}>
+              {mode === "list" ? "Ranked list" : "Hiring board"}
+            </button>
+          ))}
+        </div>
         <input
           type="search"
           className="input"
@@ -366,6 +385,26 @@ export default function JobDetailPage() {
         <div className="card" style={{ color: "var(--text-muted)" }}>
           No students match this selection.
         </div>
+      ) : layout === "board" ? (
+        <Kanban
+          columns={HIRING_STAGES}
+          cards={rankedRows.map(({ app, rankLabel }) => ({ id: app.id, column: app.status, app, rankLabel }))}
+          onMove={handleStatusChange}
+          onOpen={setSelectedApplicantId}
+          labelFor={(card) => card.app.candidate?.pii?.name || `Candidate #${card.app.candidate?.id}`}
+          renderCard={({ app, rankLabel }) => {
+            const score = formatScore(app);
+            return (
+              <>
+                <strong>{app.candidate?.pii?.name || `Candidate #${app.candidate?.id}`}</strong>
+                <span className="kanban-meta">
+                  <span>{rankLabel === "—" ? "Unranked" : `Rank ${rankLabel}`}</span>
+                  <span className={`badge ${score.badge}`}>{score.text}</span>
+                </span>
+              </>
+            );
+          }}
+        />
       ) : (
         <div className="card" style={{ padding: 0, overflow: "hidden" }}>
           <div className="table-wrap">

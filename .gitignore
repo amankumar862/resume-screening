@@ -8,3 +8,18 @@ build/
 
 dataset resumes/
 archive.zip
+
+# Personal data and local state: never commit these
+backend/uploads/
+backend/logs/
+*.db
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Demo mode
+backend/demo_data/
+demo-video.mp4
+demo-video.log

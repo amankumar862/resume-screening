@@ -59,7 +59,7 @@ export default function ScoreBreakdownCard({ score, eligible, ineligibleReason, 
 
       {eligible && score && (
         <div className="grid grid-2" style={{ gap: "0.75rem", marginBottom: "0.75rem" }}>
-          <div style={{ background: "#fff", padding: "0.7rem", borderRadius: "8px", border: "1px solid var(--border)" }}>
+          <div style={{ background: "var(--surface)", padding: "0.7rem", borderRadius: "8px", border: "1px solid var(--border)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.82rem", fontWeight: 600, marginBottom: "0.35rem" }}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
                 <Search size={13} /> BM25 Lexical (50%)
@@ -67,11 +67,11 @@ export default function ScoreBreakdownCard({ score, eligible, ineligibleReason, 
               <span className="mono">{score.bm25_score.toFixed(3)} (raw {score.bm25_raw.toFixed(2)})</span>
             </div>
             <div className="meter-track">
-              <div className="meter-fill" style={{ width: pct(score.bm25_score), background: "#0284c7" }} />
+              <div className="meter-fill" style={{ width: pct(score.bm25_score), background: "var(--series-1)" }} />
             </div>
           </div>
 
-          <div style={{ background: "#fff", padding: "0.7rem", borderRadius: "8px", border: "1px solid var(--border)" }}>
+          <div style={{ background: "var(--surface)", padding: "0.7rem", borderRadius: "8px", border: "1px solid var(--border)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.82rem", fontWeight: 600, marginBottom: "0.35rem" }}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
                 <Cpu size={13} /> Semantic Cosine (50%)
@@ -79,7 +79,7 @@ export default function ScoreBreakdownCard({ score, eligible, ineligibleReason, 
               <span className="mono">{score.cosine_score.toFixed(3)} (raw {score.cosine_raw.toFixed(3)})</span>
             </div>
             <div className="meter-track">
-              <div className="meter-fill" style={{ width: pct(score.cosine_score), background: "#7c3aed" }} />
+              <div className="meter-fill" style={{ width: pct(score.cosine_score), background: "var(--series-2)" }} />
             </div>
           </div>
         </div>

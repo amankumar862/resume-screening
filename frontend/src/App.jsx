@@ -1,8 +1,9 @@
 import React from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import Backdrop from "./components/Backdrop";
 import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute";
-import { AuthProvider } from "./context/AuthContext";
+import { AuthProvider, useAuth } from "./context/AuthContext";
 import AuthPage from "./pages/AuthPage";
 import LandingPage from "./pages/LandingPage";
 import CompanyJobsPage from "./pages/admin/CompanyJobsPage";
@@ -25,11 +26,19 @@ import BulkApplyView from "./pages/placement/BulkApplyView";
 import JobOverviewDetailView from "./pages/placement/JobOverviewDetailView";
 import FacultyProfilePage from "./pages/faculty/FacultyProfilePage";
 import AdminFacultyPage from "./pages/admin/AdminFacultyPage";
+import AgilePage from "./pages/agile/AgilePage";
+
+function Shell({ children }) {
+  const { user } = useAuth();
+  return <div className={user ? "shell shell-rail" : "shell"}>{children}</div>;
+}
 
 export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <Backdrop />
+        <Shell>
         <Navbar />
         <Routes>
           <Route path="/" element={<LandingPage />} />
@@ -230,8 +239,20 @@ export default function App() {
           />
           <Route path="/admin/students/:studentId" element={<Navigate to="applications" replace />} />
 
+          {/* Agile workspace */}
+          <Route path="/agile" element={<Navigate to="/agile/board" replace />} />
+          <Route
+            path="/agile/:view"
+            element={
+              <ProtectedRoute allowedRoles={["admin", "faculty"]}>
+                <AgilePage />
+              </ProtectedRoute>
+            }
+          />
+
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Shell>
       </BrowserRouter>
     </AuthProvider>
   );

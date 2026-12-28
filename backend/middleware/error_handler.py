@@ -45,7 +45,7 @@ def register_error_handlers(app: Flask) -> None:
 
     @app.errorhandler(PydanticValidationError)
     def handle_pydantic_error(err: PydanticValidationError):
-        return jsonify({"error": "Validation failed", "details": err.errors()}), 422
+        return jsonify({"error": "Validation failed", "details": err.errors(include_url=False, include_context=False, include_input=False)}), 422
 
     @app.errorhandler(HTTPException)
     def handle_http_exception(err: HTTPException):

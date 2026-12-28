@@ -272,6 +272,8 @@ class LLMProvider:
     def _load_embedder(cls):
         if cls._embedder is not None:
             return cls._embedder
+        if not (Config.EMBEDDING_MODEL or Config.EMBEDDING_FALLBACK_MODEL):
+            return None
         try:
             import socket
             from sentence_transformers import SentenceTransformer

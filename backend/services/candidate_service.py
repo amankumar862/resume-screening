@@ -278,6 +278,17 @@ def create_application_for_candidate(
         min_exp_years=job.min_exp_years,
     )
 
+    # Embed before the first write. Loading the model can take many seconds, and SQLite
+    # blocks every other writer from the first flush until this transaction commits.
+    cosine_raw = 0.0
+    if eligible:
+        jd_text = build_jd_scoring_text(
+            role=job.role,
+            requirement=job.requirement,
+            target_skills=job.target_skills,
+        )
+        cosine_raw = compute_candidate_cosine(jd_text, snapshot["scoring_text"])
+
     application = Application(
         candidate_id=candidate.id,
         job_id=job.id,
@@ -293,12 +304,6 @@ def create_application_for_candidate(
     session.flush()
 
     if eligible:
-        jd_text = build_jd_scoring_text(
-            role=job.role,
-            requirement=job.requirement,
-            target_skills=job.target_skills,
-        )
-        cosine_raw = compute_candidate_cosine(jd_text, snapshot["scoring_text"])
         app_score = ApplicationScore(
             application_id=application.id,
             bm25_raw=0.0,

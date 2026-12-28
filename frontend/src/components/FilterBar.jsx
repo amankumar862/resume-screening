@@ -9,6 +9,7 @@ export default function FilterBar({
   selectOptions = [],
   selectLabel = "All",
   extraControls = null,
+  children = null,
 }) {
   return (
     <div className="filter-bar">
@@ -34,6 +35,7 @@ export default function FilterBar({
         </select>
       )}
       {extraControls}
+      {children}
     </div>
   );
 }

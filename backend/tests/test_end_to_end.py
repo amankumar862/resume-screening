@@ -149,6 +149,37 @@ class EndToEndApiTests(unittest.TestCase):
             403,
         )
 
+    def test_applying_does_not_hold_the_database_while_embedding(self):
+        student = self.client.post(
+            "/api/auth/register", json={"email": "slow@edu.in", "password": "password123", "role": "candidate"}
+        ).get_json()
+        self.client.post(
+            "/api/auth/register",
+            json={"email": "hr@firm.in", "password": "password123", "role": "company", "company_name": "Firm"},
+        )
+        with get_session() as session:
+            company = session.query(CompanyProfile).one()
+            job = JobPosting(company_id=company.id, role="Developer", requirement="Python", target_skills=["Python"])
+            session.add(job)
+            session.flush()
+            job_id = job.id
+
+        def embed_while_someone_else_writes(*_args):
+            other = sqlite3.connect(self.db_path, timeout=0.2)
+            try:
+                other.execute("BEGIN IMMEDIATE")
+                other.rollback()
+            finally:
+                other.close()
+            return 0.5
+
+        with patch("services.candidate_service.compute_candidate_cosine", side_effect=embed_while_someone_else_writes):
+            response = self.client.post(
+                f"/api/jobs/{job_id}/apply", json={}, headers=self._auth_header(student["access_token"])
+            )
+        self.assertIn(response.status_code, (200, 201), response.get_data(as_text=True))
+        self.assertTrue(response.get_json()["application"]["eligible"])
+
     def test_full_recruitment_pipeline_and_admin_flows(self):
         # Administrator accounts cannot be created through public registration.
         public_admin_res = self.client.post(

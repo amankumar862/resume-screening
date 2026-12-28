@@ -34,14 +34,20 @@ class Config:
     # Optional Fernet key (base64 32-byte) for encrypting sensitive fields in PIIVault
     PII_VAULT_KEY: str = os.getenv("PII_VAULT_KEY", "")
 
+    # Demo mode always uses its own database and uploads, so sample data never mixes with real records.
+    DEMO_MODE: bool = os.getenv("DEMO_MODE", "").strip().lower() in {"1", "true", "yes", "on"}
+    DEMO_DIR: Path = BASE_DIR / "demo_data"
+    API_PORT: int = int(os.getenv("API_PORT", "5000"))
+
     # Database
-    DATABASE_URL: str = os.getenv(
-        "DATABASE_URL",
-        f"sqlite:///{(BASE_DIR / 'resume_screening.db').as_posix()}",
+    DATABASE_URL: str = (
+        f"sqlite:///{(DEMO_DIR / 'demo.db').as_posix()}"
+        if DEMO_MODE
+        else os.getenv("DATABASE_URL", f"sqlite:///{(BASE_DIR / 'resume_screening.db').as_posix()}")
     )
 
     # Storage
-    UPLOAD_DIR: Path = Path(os.getenv("UPLOAD_DIR", str(BASE_DIR / "uploads")))
+    UPLOAD_DIR: Path = DEMO_DIR / "uploads" if DEMO_MODE else Path(os.getenv("UPLOAD_DIR", str(BASE_DIR / "uploads")))
     if not UPLOAD_DIR.is_absolute():
         UPLOAD_DIR = BASE_DIR / UPLOAD_DIR
 
@@ -64,6 +70,12 @@ class Config:
 
     HYBRID_WEIGHT_BM25: float = float(os.getenv("HYBRID_WEIGHT_BM25", "0.5"))
     HYBRID_WEIGHT_COSINE: float = float(os.getenv("HYBRID_WEIGHT_COSINE", "0.5"))
+
+    # The demo runs offline: no language model, no GitHub calls and the small built-in embedding.
+    # Blank environment variables can't express this, because Windows drops them for child processes.
+    if DEMO_MODE:
+        GROQ_API_KEY = OPENROUTER_API_KEY = GITHUB_TOKEN = ""
+        EMBEDDING_MODEL = EMBEDDING_FALLBACK_MODEL = ""
 
     # CORS
     CORS_ORIGINS: list[str] = [

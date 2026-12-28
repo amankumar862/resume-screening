@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { api } from "../api/client";
+import { api, getDemo } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 
 export default function AuthPage() {
@@ -16,6 +16,11 @@ export default function AuthPage() {
   const [activationToken, setActivationToken] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [demo, setDemo] = useState(null);
+
+  useEffect(() => {
+    getDemo().then(setDemo);
+  }, []);
 
   const { loginWithToken } = useAuth();
   const navigate = useNavigate();
@@ -25,6 +30,19 @@ export default function AuthPage() {
     else if (userRole === "company") navigate("/company/jobs");
     else if (userRole === "faculty") navigate("/faculty/students");
     else navigate("/admin/students");
+  };
+
+  const signInAsDemo = async (demoEmail) => {
+    setError("");
+    setSubmitting(true);
+    try {
+      const res = await api.login({ email: demoEmail, password: demo.password });
+      const user = await loginWithToken(res.access_token, res.user);
+      redirectByRole(user.role);
+    } catch (err) {
+      setError(err.message);
+      setSubmitting(false);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -213,6 +231,23 @@ export default function AuthPage() {
               : "Activate & Sign In"}
           </button>
         </form>
+
+        {demo && mode === "login" && (
+          <div className="demo-logins">
+            <p>Demo mode: everyone here is invented. Sign in as</p>
+            {demo.accounts.map((account) => (
+              <button
+                key={account.email}
+                type="button"
+                className="btn btn-secondary btn-sm"
+                disabled={submitting}
+                onClick={() => signInAsDemo(account.email)}
+              >
+                {account.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

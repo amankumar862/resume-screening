@@ -1,10 +1,17 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { Lock, GitBranch, Scale, ArrowRight } from "lucide-react";
+import { Check } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+
+const SAMPLE_CONTACT = [
+  ["Email", "aarav.sharma@example.com"],
+  ["Phone", "+91 98765 43210"],
+  ["GitHub", "github.com/example-aarav"],
+];
 
 export default function LandingPage() {
   const { user } = useAuth();
+  const [scorerView, setScorerView] = useState(true);
 
   const portalLink =
     user?.role === "candidate"
@@ -20,49 +27,69 @@ export default function LandingPage() {
   return (
     <main className="landing-shell">
       <section className="landing-hero">
-        <div className="landing-eyebrow">Privacy-First Campus &amp; Tech Hiring</div>
-        <h1 className="landing-title">Fair, Fact-Grounded Resume Screening</h1>
-        <p className="landing-subtitle">
-          Verify candidate skills from real code, enforce clear eligibility rules, and rank
-          applicants transparently without black-box bias.
-        </p>
-        <div className="landing-actions">
-          <Link to={portalLink} className="btn btn-primary btn-lg">
-            {user ? "Open Portal" : "Get Started"} <ArrowRight size={17} />
-          </Link>
-          {!user && (
-            <Link to="/auth" className="btn btn-secondary btn-lg">
-              Activate Invite
+        <div>
+          <h1 className="landing-title">Judge the work, not the contact card</h1>
+          <p className="landing-subtitle">
+            VeritasScreen hides contact details, checks each job&rsquo;s cutoffs, and ranks resumes with a score
+            you can take apart line by line.
+          </p>
+          <div className="landing-actions">
+            <Link to={portalLink} className="btn btn-primary btn-lg">
+              {user ? "Open your portal" : "Sign in or register"}
             </Link>
-          )}
+          </div>
+        </div>
+
+        <div className="glass-demo">
+          <div className="segmented" role="group" aria-label="Choose whose view to show">
+            <button type="button" aria-pressed={!scorerView} onClick={() => setScorerView(false)}>
+              Placement cell sees
+            </button>
+            <button type="button" aria-pressed={scorerView} onClick={() => setScorerView(true)}>
+              Scorer sees
+            </button>
+          </div>
+          <article className={`sample-resume${scorerView ? " is-frosted" : ""}`} aria-live="polite">
+            <h2>Aarav Sharma</h2>
+            {SAMPLE_CONTACT.map(([label, value]) => (
+              <p key={label} className="sample-contact">
+                <span>{label}</span>
+                <span className="sample-value">
+                  <span aria-hidden={scorerView}>{value}</span>
+                  <i>{scorerView ? "Hidden from scoring" : ""}</i>
+                </span>
+              </p>
+            ))}
+            <h3>Education</h3>
+            <p>B.E. Computer Science, 2026. CGPA 8.75</p>
+            <h3>Skills</h3>
+            <div className="chips">
+              {["Python", "FastAPI", "PostgreSQL", "Docker"].map((skill) => (
+                <span key={skill} className="chip">{skill}</span>
+              ))}
+            </div>
+            <footer>
+              <Check size={15} /> Clears a 7.5 CGPA cutoff for the 2026 batch
+            </footer>
+            <p className="sample-note">Sample resume. The person is invented.</p>
+          </article>
         </div>
       </section>
 
-      <section className="landing-pillars">
-        <div className="landing-pillar">
-          <div className="landing-pillar-icon">
-            <Lock size={19} />
-          </div>
-          <h3>Private by Design</h3>
-          <p>Personal contact details are isolated before resumes are parsed.</p>
-        </div>
-
-        <div className="landing-pillar">
-          <div className="landing-pillar-icon">
-            <GitBranch size={19} />
-          </div>
-          <h3>Code Verified</h3>
-          <p>Claims are checked directly against candidate GitHub repositories.</p>
-        </div>
-
-        <div className="landing-pillar">
-          <div className="landing-pillar-icon">
-            <Scale size={19} />
-          </div>
-          <h3>Transparent Scores</h3>
-          <p>Deterministic eligibility gates and reproducible applicant rankings.</p>
-        </div>
-      </section>
+      <ol className="landing-steps">
+        <li>
+          <h3>Contact details come off first</h3>
+          <p>Phone, email and links are stored separately before any language model reads the resume.</p>
+        </li>
+        <li>
+          <h3>Cutoffs are plain rules</h3>
+          <p>CGPA, batch and experience are checked against the job. A student who misses one is told which.</p>
+        </li>
+        <li>
+          <h3>Every rank has a receipt</h3>
+          <p>Keyword match and meaning match count equally, and GitHub evidence sits beside the score.</p>
+        </li>
+      </ol>
     </main>
   );
 }

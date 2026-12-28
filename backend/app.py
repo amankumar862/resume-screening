@@ -6,6 +6,7 @@ from config import Config
 from middleware.error_handler import register_error_handlers
 from providers.db_provider import init_db
 from routes.admin_routes import admin_bp
+from routes.agile_routes import agile_bp
 from routes.auth_routes import auth_bp
 from routes.candidate_routes import candidate_bp
 from routes.company_routes import company_bp
@@ -37,6 +38,7 @@ def create_app(database_url: str | None = None, *, start_scheduler: bool | None 
     app.register_blueprint(company_bp)
     app.register_blueprint(faculty_bp)
     app.register_blueprint(admin_bp)
+    app.register_blueprint(agile_bp)
 
     if start_scheduler is None:
         start_scheduler = Config.EXPIRED_JOB_SCORER_ENABLED
@@ -48,11 +50,16 @@ def create_app(database_url: str | None = None, *, start_scheduler: bool | None 
     @app.get("/health")
     @app.get("/api/health")
     def health():
-        return jsonify({"status": "ok", "service": "deterministic-resume-screener"}), 200
+        body = {"status": "ok", "service": "deterministic-resume-screener"}
+        if Config.DEMO_MODE:
+            from scripts.demo_data import DEMO_ACCOUNTS, DEMO_PASSWORD
+
+            body["demo"] = {"accounts": DEMO_ACCOUNTS, "password": DEMO_PASSWORD}
+        return jsonify(body), 200
 
     return app
 
 
 if __name__ == "__main__":
     application = create_app()
-    application.run(host="127.0.0.1", port=5000, debug=Config.DEBUG, use_reloader=False)
+    application.run(host="127.0.0.1", port=Config.API_PORT, debug=Config.DEBUG, use_reloader=False)

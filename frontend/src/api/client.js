@@ -37,12 +37,26 @@ async function request(path, options = {}) {
   }
 
   if (!res.ok) {
-    const err = new Error(data.error || `Request failed (${res.status})`);
+    const firstDetail = Array.isArray(data.details) ? data.details[0] : null;
+    const field = firstDetail?.loc?.length ? `${String(firstDetail.loc.at(-1)).replaceAll("_", " ")}: ` : "";
+    const detail = firstDetail?.msg ? `${field}${firstDetail.msg.replace(/^Value error, /, "")}` : "";
+    const err = new Error(detail || data.error || `Request failed (${res.status})`);
     err.status = res.status;
     err.details = data.details;
     throw err;
   }
   return data;
+}
+
+let demoRequest;
+
+/** Sample logins when the server runs in demo mode, otherwise null. */
+export function getDemo() {
+  demoRequest ??= fetch(`${API_BASE}/health`)
+    .then((res) => res.json())
+    .then((body) => body.demo || null)
+    .catch(() => null);
+  return demoRequest;
 }
 
 export const api = {
@@ -189,6 +203,10 @@ export const api = {
     return request(`/faculty/jobs${qs ? `?${qs}` : ""}`);
   },
   getFacultyJobDetail: (jobId) => request(`/faculty/jobs/${jobId}`),
+
+  // Agile workspace (admin and faculty). Every call resolves to the full workspace.
+  agile: (method, path, body) =>
+    request(`/agile${path}`, { method, ...(body ? { body: JSON.stringify(body) } : {}) }),
 
   // Shared Placement Actions (rolePrefix: "faculty" | "admin")
   getPlacementStudents: (rolePrefix, params = {}) => {

@@ -15,7 +15,7 @@ def get_engine(database_url: Optional[str] = None):
     global _engine, _SessionLocal
     url = database_url or Config.DATABASE_URL
     if _engine is None or (database_url and str(_engine.url) != url):
-        connect_args = {"check_same_thread": False} if url.startswith("sqlite") else {}
+        connect_args = {"check_same_thread": False, "timeout": 30} if url.startswith("sqlite") else {}
         _engine = create_engine(url, connect_args=connect_args, future=True)
         if url.startswith("sqlite"):
             @event.listens_for(_engine, "connect")

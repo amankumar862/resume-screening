@@ -19,6 +19,7 @@ from models.faculty import FacultyProfile
 from models.job import JobPosting
 from models.application import Application, ApplicationScore
 from models.admin import BulkImportJob, AuditLog
+from models.agile import AgileMember, RetroNote, Sprint, Standup, WorkItem
 
 __all__ = [
     "Base",
@@ -35,4 +36,9 @@ __all__ = [
     "ApplicationScore",
     "BulkImportJob",
     "AuditLog",
+    "AgileMember",
+    "RetroNote",
+    "Sprint",
+    "Standup",
+    "WorkItem",
 ]
